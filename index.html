@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MBTI犬占い - プロトタイプ</title>
+<style>
+  :root{--bg:#fff9f6;--card:#ffffff;--accent:#ff8c42;--muted:#666;}
+  *{box-sizing:border-box}
+  body{font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", system-ui, sans-serif; background:var(--bg); margin:0; padding:20px; color:#222;}
+  .wrap{max-width:900px; margin:0 auto;}
+  header{display:flex; align-items:center; gap:12px; margin-bottom:18px;}
+  header h1{font-size:1.25rem; margin:0;}
+  .card{background:var(--card); border-radius:12px; padding:18px; box-shadow:0 8px 28px rgba(0,0,0,0.06); margin-bottom:16px;}
+  .questions label{display:block; padding:8px 6px; cursor:pointer;}
+  input[type="radio"]{margin-right:8px;}
+  .row{display:flex; gap:12px; flex-wrap:wrap;}
+  input[type="text"]{padding:8px; border-radius:8px; border:1px solid #e6e6e6; width:100%;}
+  .btn{background:var(--accent); color:#fff; border:none; padding:10px 16px; border-radius:10px; font-weight:700; cursor:pointer;}
+  .btn.ghost{background:#eee; color:#333;}
+  .resultArea{display:none;}
+  .resultHeader{display:flex; gap:14px; align-items:center; justify-content:space-between; flex-wrap:wrap;}
+  .resultTitle{font-weight:900; font-size:1.1rem;}
+  .dog-image{width:220px; max-width:48%; border-radius:12px; box-shadow:0 10px 20px rgba(0,0,0,0.08);}
+  .resultBody{margin-top:12px; display:flex; gap:18px; align-items:flex-start; flex-wrap:wrap;}
+  .resultText{flex:1; min-width:260px;}
+  h3{margin:10px 0 6px;}
+  p.small{color:var(--muted); margin:6px 0;}
+  .field{background:#fffaf0; padding:10px; border-radius:8px; margin-bottom:8px;}
+  .shareRow{display:flex; gap:8px; align-items:center; margin-top:12px; flex-wrap:wrap;}
+  .hint{font-size:0.9rem; color:var(--muted);}
+  .card-download-tip{font-size:0.85rem; color:var(--muted); margin-top:6px;}
+  /* card image area styling for html2canvas */
+  #card-for-download{background:linear-gradient(180deg,#fff 0%,#fffaf0 100%); padding:20px; border-radius:12px; width:720px; max-width:92vw;}
+  .type-tag{display:inline-block; padding:6px 10px; border-radius:999px; background:#fff; box-shadow:0 6px 18px rgba(0,0,0,0.05); font-weight:700;}
+  @media(max-width:720px){
+    .dog-image{max-width:46%;}
+    #card-for-download{padding:14px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>MBTI 犬占い — プロトタイプ</h1>
+    <div class="hint">4問で判定 → 結果は占い調に詳しく表示。カードをPNGで保存できます。</div>
+  </header>
+
+  <section class="card" id="quizCard">
+    <div style="margin-bottom:10px;">
+      <input id="name" type="text" placeholder="あなたの名前（任意）" />
+    </div>
+
+    <div class="questions">
+      <div class="card" style="padding:12px;">
+        <strong>Q1 — 休日の過ごし方は？（E / I）</strong>
+        <label><input type="radio" name="q1" value="E"> 人と出かける・賑やかに過ごす</label>
+        <label><input type="radio" name="q1" value="I"> 一人でゆっくり過ごす・内省する</label>
+      </div>
+
+      <div class="card" style="padding:12px;">
+        <strong>Q2 — 新しい計画はどう始める？（S / N）</strong>
+        <label><input type="radio" name="q2" value="S"> まず現実的に段取りを立てる</label>
+        <label><input type="radio" name="q2" value="N"> アイデアや可能性を直感で追う</label>
+      </div>
+
+      <div class="card" style="padding:12px;">
+        <strong>Q3 — 意見の対立で重視するのは？（T / F）</strong>
+        <label><input type="radio" name="q3" value="T"> 論理・合理的な結論</label>
+        <label><input type="radio" name="q3" value="F"> 相手の感情・和を重んじる</label>
+      </div>
+
+      <div class="card" style="padding:12px;">
+        <strong>Q4 — スケジュールはどっち？（J / P）</strong>
+        <label><input type="radio" name="q4" value="J"> 計画的・予定を守る</label>
+        <label><input type="radio" name="q4" value="P"> 柔軟に対応・臨機応変</label>
+      </div>
+    </div>
+
+    <div style="margin-top:12px; display:flex; gap:12px; flex-wrap:wrap;">
+      <button class="btn" id="btn-diagnose">診断して占いを見る</button>
+      <button class="btn ghost" id="btn-reset">最初から</button>
+      <div style="margin-left:auto; color:var(--muted); align-self:center;">画像は任意でON/OFFできます</div>
+    </div>
+  </section>
+
+  <section class="card resultArea" id="resultArea">
+    <!-- The card-for-download is what we capture as PNG -->
+    <div id="card-for-download">
+      <div class="resultHeader">
+        <div>
+          <div class="type-tag" id="resultTypeTag">—</div>
+          <div class="resultTitle" id="resultTitle" style="margin-top:8px;"></div>
+          <div class="hint" id="resultCode"></div>
+        </div>
+        <img id="resultImage" class="dog-image" src="" alt="" style="display:none;" />
+      </div>
+
+      <div class="resultBody">
+        <div class="resultText">
+          <div class="field">
+            <h3>🐾 性格の核心</h3>
+            <p id="txt-core" class="small"></p>
+          </div>
+
+          <div class="field">
+            <h3>💞 恋愛運</h3>
+            <p id="txt-love" class="small"></p>
+          </div>
+
+          <div class="field">
+            <h3>💼 仕事運</h3>
+            <p id="txt-work" class="small"></p>
+          </div>
+
+          <div class="field">
+            <h3>🌟 魅力・強み</h3>
+            <p id="txt-strength" class="small"></p>
+          </div>
+
+          <div class="field">
+            <h3>⚠ 気をつけること</h3>
+            <p id="txt-caution" class="small"></p>
+          </div>
+
+          <div class="field">
+            <h3>🤝 相性（◎ / △）</h3>
+            <p id="txt-affinity" class="small"></p>
+          </div>
+
+          <div class="field">
+            <h3>🎁 今日のアドバイス</h3>
+            <p id="txt-advice" class="small"></p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="shareRow">
+      <button class="btn" id="btn-download-png">結果をカード画像でダウンロード</button>
+      <button class="btn ghost" id="btn-copy-text">結果テキストをコピー</button>
+      <a id="link-share-twitter" class="btn ghost" target="_blank" style="text-decoration:none;">Xで共有（準備）</a>
+      <div style="margin-left:auto; text-align:right;">
+        <label><input type="checkbox" id="toggle-image" checked> 結果に犬の絵を表示する</label>
+        <div class="card-download-tip">※ 画像なしにしたい場合はチェックを外してください</div>
+      </div>
+    </div>
+
+  </section>
+
+  <div style="height:40px;"></div>
+</div>
+
+<!-- html2canvas CDN for card capture -->
+<script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+<script>
+/* -- Data: 16タイプの占い文（見出しと短文） -- */
+/* For brevity, texts are compact but can be expanded */
+const TYPES = {
+"ISTJ": {
+  code:"ISTJ", name:"ドーベルマン",
+  title:"規律を重んじる論理的な守護犬",
+  img:"https://cdn.pixabay.com/photo/2016/03/27/18/10/doberman-1283814_1920.jpg",
+  core:"忠誠心と責任感が強い、実直で頼れるタイプ。約束と秩序を重んじ、周囲の安定を保つ役割を担います。",
+  love:"誠実さを重視するため、長期的な関係を築きやすい。表現は控えめでも、確かな信頼を築けます。",
+  work:"計画力・実務処理に優れ、ルールや手順を整備する仕事で本領を発揮します。",
+  strength:"安定感・信頼・責任感。周囲を落ち着かせる存在。",
+  caution:"柔軟さに欠けると固執になりやすい。感情表現を時々意識して。",
+  affinity:"◎ ENFP（ゴールデン）・ISFP（パグ）・ESTP（ボクサー） ／ △ INFP（チワワ）",
+  advice:"スケジュールの合間に短いリフレッシュを入れて、心の余裕をつくって。",
+},
+"ISFJ": {
+  code:"ISFJ", name:"キャバリア",
+  title:"群れの調和を守る献身の癒し手",
+  img:"https://cdn.pixabay.com/photo/2017/06/07/18/53/cavalier-2381532_1280.jpg",
+  core:"細やかな気づきと献身性が持ち味。周囲のニーズを察して自然にサポートします。",
+  love:"相手を深く思いやるため、信頼されやすい。愛情表現は行動で示すタイプ。",
+  work:"縁の下の力持ちとしての安定した貢献が光ります。ルーティンワークも得意。",
+  strength:"共感力・配慮・継続力。",
+  caution:"自己犠牲になりやすいので、境界線を意識して休息を。",
+  affinity:"◎ ESFP（ダルメシアン）・ISTP（ジャック）・ISFJ（仲間） ／ △ ENTP（プードル）",
+  advice:"小さな“好き”を日常に取り入れて、自分を満たす時間を持って。",
+},
+"INFJ": {
+  code:"INFJ", name:"柴犬",
+  title:"静かな洞察力を持つ、魂の参謀",
+  img:"https://cdn.pixabay.com/photo/2020/03/08/17/37/shiba-4912505_1920.jpg",
+  core:"深い直感と強い信念で人を導く理想主義者。少人数で深い関係性を築きます。",
+  love:"心の深さで惹かれ合う恋愛を好む。表面的な付き合いには疲れやすい。",
+  work:"ビジョンを持つプロジェクトや、意味のある仕事で輝きます。",
+  strength:"洞察力・共感・信念。",
+  caution:"他人の期待に押しつぶされないよう、自己ケアを忘れずに。",
+  affinity:"◎ ENFP（ゴールデン）・ENTP（プードル）・INFJ（同志） ／ △ ESTJ（シェパード）",
+  advice:"直感が働いたら、小さな一歩を試してみると道が開けることが多い。",
+},
+"INTJ": {
+  code:"INTJ", name:"ロットワイラー",
+  title:"合理性を追求する孤高の戦略家",
+  img:"https://cdn.pixabay.com/photo/2016/03/27/18/10/rottweiler-1283813_1920.jpg",
+  core:"長期的視点と冷静な分析力で計画を作り上げる戦略家。独立志向が強い。",
+  love:"感情表現は控えめ。知的に通じ合える相手との深い結びつきが理想。",
+  work:"戦略設計や研究開発、長期的なプロジェクトでリーダーシップを発揮します。",
+  strength:"洞察・計画性・自己統制。",
+  caution:"柔軟性を欠くと孤立しやすい。小さな柔らかさを意識して。",
+  affinity:"◎ ENFJ（ラブラドール）・ENTP（プードル）・INFP（チワワ） ／ △ ESFP（ダルメシアン）",
+  advice:"週に一度、雑事から離れて創造的な時間を取ってみて。",
+},
+"ISTP": {
+  code:"ISTP", name:"ジャック・ラッセル・テリア",
+  title:"瞬発力と好奇心の独立者",
+  img:"https://cdn.pixabay.com/photo/2016/02/19/10/00/jack-russell-1209622_1280.jpg",
+  core:"行動力と観察力で即応する実践派。現場で力を発揮するタイプ。",
+  love:"気楽で自由な付き合いを好む。束縛は苦手。",
+  work:"手を動かす仕事やトラブル解決を得意とします。",
+  strength:"柔軟性・実行力・冷静さ。",
+  caution:"感情表現が苦手なときは誤解を生みやすい。",
+  affinity:"◎ ESFJ（マルチーズ）・ISTP（自身）・ENTP（プードル） ／ △ ENFJ（ラブラドール）",
+  advice:"短期間のスキルチャレンジが運気を刺激します。",
+},
+"ISFP": {
+  code:"ISFP", name:"パグ",
+  title:"マイペースな芸術家、五感の表現者",
+  img:"https://cdn.pixabay.com/photo/2017/09/25/13/12/dog-2785075_1280.jpg",
+  core:"感性を大切にし、瞬間の美しさを楽しむクリエイティブなタイプ。",
+  love:"感覚的な繋がりを重視。静かな愛情表現が心地よい関係を築く。",
+  work:"アート、デザイン、経験を扱う職種で力を発揮します。",
+  strength:"感受性・美的センス・温かさ。",
+  caution:"自己表現を抑えるとストレスが溜まるので発散を。",
+  affinity:"◎ ESTJ（シェパード）・ENTJ（ワイマラナー）・ISFP（仲間） ／ △ ENFJ（ラブラドール）",
+  advice:"好きな色や香りを取り入れて心地よい環境を作って。",
+},
+"INFP": {
+  code:"INFP", name:"チワワ",
+  title:"静かに世界を想う理想の詩人",
+  img:"https://cdn.pixabay.com/photo/2015/02/05/12/09/chihuahua-624924_1920.jpg",
+  core:"内面の世界が豊かで、理想や価値に忠実なロマンチスト。",
+  love:"深く感情を共有できる関係を求める。誠実さに弱い。",
+  work:"クリエイティブな表現やカウンセリング分野で才能を発揮。",
+  strength:"共感力・理想追求・誠実さ。",
+  caution:"現実の摩擦で傷つきやすいので、自分を守る仕組みを。",
+  affinity:"◎ ENFJ（ラブラドール）・ENTP（プードル）・INFP（同志） ／ △ ESTJ（シェパード）",
+  advice:"気持ちを書き出す時間が新しい答えを生みます。",
+},
+"INTP": {
+  code:"INTP", name:"アフガン・ハウンド",
+  title:"知識の探求者、論理の芸術家",
+  img:"https://cdn.pixabay.com/photo/2017/09/25/13/12/dog-2785076_1280.jpg",
+  core:"概念や原理を追い求める好奇心旺盛な理論家。分析が得意。",
+  love:"思考の世界を共有できる相手に心を開きやすい。",
+  work:"研究、設計、分析など「考える仕事」で輝きます。",
+  strength:"論理・独創性・深い集中力。",
+  caution:"言葉が冷たく聞こえることがあるので配慮を。",
+  affinity:"◎ ESFJ（マルチーズ）・ENTP（プードル）・INTP（自身） ／ △ ESTJ（シェパード）",
+  advice:"アイデアを短く人に伝える練習で伝わり方が変わる。",
+},
+"ESTP": {
+  code:"ESTP", name:"ボクサー",
+  title:"場を変える行動派パフォーマー",
+  img:"https://cdn.pixabay.com/photo/2016/02/22/17/55/boxer-1210559_1280.jpg",
+  core:"行動と刺激を求める冒険者。現場で輝き、瞬発力が武器。",
+  love:"情熱的だが自由を尊ぶ。刺激を共有できる相手と相性◎。",
+  work:"営業・イベント・現場運営などで即戦力になります。",
+  strength:"勇気・機転・行動力。",
+  caution:"先を見ずに動くと無駄が増えるので節度を意識。",
+  affinity:"◎ ISTJ（ドーベルマン）・ISFP（パグ）・ESFP（ダルメシアン） ／ △ INFP（チワワ）",
+  advice:"小さなリスク挑戦が運を切り開く日。",
+},
+"ESFP": {
+  code:"ESFP", name:"ダルメシアン",
+  title:"注目を集めるエネルギッシュなスター",
+  img:"https://cdn.pixabay.com/photo/2016/02/19/10/00/dalmatian-1209621_1920.jpg",
+  core:"生まれながらのエンターテイナー。場を明るくし、人に喜びを与える才能があります。",
+  love:"恋に落ちるのが早く、ドラマティックな恋愛を好む。相手に楽しさを与えられるが、深さも意識して。",
+  work:"接客・プレゼン・イベントなど、人前で輝く場で成果を出します。",
+  strength:"魅力・社交性・行動力。",
+  caution:"深入りせずに流されやすいことがある。深掘りの時間を持つと吉。",
+  affinity:"◎ ENFP（ゴールデン）・ESFJ（マルチーズ）・ESTP（ボクサー） ／ △ INTJ（ロットワイラー）",
+  advice:"今日は短い散歩で頭をリセット。笑顔は最大の武器。",
+},
+"ENFP": {
+  code:"ENFP", name:"ゴールデン・レトリバー",
+  title:"無限の愛を配る太陽の犬",
+  img:"https://cdn.pixabay.com/photo/2017/06/20/19/22/dog-2424329_1920.jpg",
+  core:"好奇心と共感に溢れ、出会いから新しい可能性を見つけるムードメーカー。",
+  love:"情熱的で優しく、相手を元気にする恋愛が得意。",
+  work:"発想力と人当たりの良さでチームや企画を盛り上げます。",
+  strength:"創造性・共感・人脈作り。",
+  caution:"集中力が散りやすいので、締め切り管理は工夫が必要。",
+  affinity:"◎ ISTJ（ドーベルマン）・INFJ（柴犬）・ENTJ（ワイマラナー） ／ △ ISTP（ジャック）",
+  advice:"気になった人に一言メッセージを送ってみると良い縁に繋がるかも。",
+},
+"ENTP": {
+  code:"ENTP", name:"プードル",
+  title:"議論を楽しむ知的な変革者",
+  img:"https://cdn.pixabay.com/photo/2015/03/26/09/41/poodle-690551_1920.jpg",
+  core:"好奇心旺盛で議論好き。常識を壊して新しい仕組みを作るのが得意。",
+  love:"知的な刺激とユーモアを共有できる相手がフィット。",
+  work:"起業・企画・コンサルなど、発想を実行に移す場で躍動します。",
+  strength:"柔軟思考・機転・創造力。",
+  caution:"アイデア過多で完成まで持っていけないことも。仕上げの習慣を。",
+  affinity:"◎ ISTJ（ドーベルマン）・INFJ（柴犬）・ENFP（ゴールデン） ／ △ ISFJ（キャバリア）",
+  advice:"思いついたことはまずメモ。後で再評価すると価値が見える。",
+},
+"ESTJ": {
+  code:"ESTJ", name:"ジャーマン・シェパード",
+  title:"生まれながらのリーダー、統率の犬",
+  img:"https://cdn.pixabay.com/photo/2019/08/23/19/45/german-shepherd-4425230_1920.jpg",
+  core:"秩序と責任を重んじ、誰からも頼られる管理者タイプ。現実的な力で場を動かします。",
+  love:"安定志向でパートナーに対する責任感が強い。関係を守る力に長けます。",
+  work:"組織運営・管理業務で高い信頼を得ます。現場感覚も強い。",
+  strength:"統率力・信頼性・実行力。",
+  caution:"柔軟性に欠けると衝突のもとに。時には柔らかい対応を心がけて。",
+  affinity:"◎ ISFP（パグ）・INFP（チワワ）・ESTJ（自身） ／ △ INFJ（柴犬）",
+  advice:"今日はチームに小さなねぎらいの言葉をかけてみて。",
+},
+"ESFJ": {
+  code:"ESFJ", name:"マルチーズ",
+  title:"社交的な女王、愛情表現の達人",
+  img:"https://cdn.pixabay.com/photo/2017/09/25/13/12/dog-2785072_1280.jpg",
+  core:"人との調和を重視し、場を温かくする社交家。誰とでも仲良くなれる才能を持つ。",
+  love:"気配りと会話で相手を喜ばせる。家庭的な愛を育てるタイプ。",
+  work:"接客や組織のムードメーカーとして活躍。チームワークを強めます。",
+  strength:"社交性・気配り・調整力。",
+  caution:"他人優先で自己犠牲にならないように注意を。",
+  affinity:"◎ ISTP（ジャック）・INTP（アフガン）・ESFP（ダルメシアン） ／ △ ENTP（プードル）",
+  advice:"今日は自分にご褒美を。小さな贅沢が心を満たします。",
+},
+"ENFJ": {
+  code:"ENFJ", name:"ラブラドール・レトリバー",
+  title:"群れを導く究極の調和主義者",
+  img:"https://cdn.pixabay.com/photo/2017/09/25/13/12/labrador-2785074_1920.jpg",
+  core:"人の感情を読み取り、皆をまとめ上げるカリスマ的な存在。奉仕精神が強い。",
+  love:"深い理解と献身で相手を支える。恋愛ではパートナーの成長を助けます。",
+  work:"教育や人材育成、コミュニティ作りで本領を発揮します。",
+  strength:"統率・共感・影響力。",
+  caution:"他者の期待に過度に応えすぎると消耗するので限界を見極めて。",
+  affinity:"◎ INFP（チワワ）・INTJ（ロット）・ENFJ（自身） ／ △ ISTP（ジャック）",
+  advice:"今日の一言：『君の幸せは小さな選択の積み重ね』。",
+},
+"ENTJ": {
+  code:"ENTJ", name:"ワイマラナー",
+  title:"目標達成の鬼、圧倒的推進力",
+  img:"https://cdn.pixabay.com/photo/2018/03/29/17/20/weimaraner-3279448_1280.jpg",
+  core:"明確なビジョンと実行力で周囲を牽引する強力なリーダー。",
+  love:"同じく成長志向の相手と高め合う関係が合う。甘さより共闘を好む傾向。",
+  work:"事業・組織運営で成果を出す。戦略立案から実務まで幅広くこなす。",
+  strength:"リーダーシップ・問題解決力・決断力。",
+  caution:"冷淡に見えることがあるため、感情面のケアを忘れずに。",
+  affinity:"◎ INFP（チワワ）・INTJ（ロット）・ENTJ（自身） ／ △ ISFP（パグ）",
+  advice:"今日は優先順位を一つだけ絞って集中してみて。",
+}
+}; // end TYPES
+
+/* --- helper: determine MBTI code from 4 radios --- */
+function determineCode() {
+  const axes = ["q1","q2","q3","q4"];
+  const vals = {};
+  for (let a of ["E","I","S","N","T","F","J","P"]) vals[a]=0;
+  for (let i=1;i<=4;i++){
+    const r = document.querySelector(`input[name="q${i}"]:checked`);
+    if (!r) return null;
+    vals[r.value]++;
+  }
+  // order: E/I + S/N + T/F + J/P
+  const code = (vals.E>=vals.I?'E':'I') + (vals.S>=vals.N?'S':'N') + (vals.T>=vals.F?'T':'F') + (vals.J>=vals.P?'J':'P');
+  return code;
+}
+
+/* --- render result --- */
+document.getElementById("btn-diagnose").addEventListener("click", ()=>{
+  const code = determineCode();
+  if (!code) { alert("全ての質問に答えてください。"); return; }
+  const data = TYPES[code];
+  if (!data) { alert("まだ未登録のタイプです：" + code); return; }
+  const name = document.getElementById("name").value.trim() || "あなた";
+  document.getElementById("resultTitle").textContent = `${name}さんの魂の犬種は【${data.name}】`;
+  document.getElementById("resultTypeTag").textContent = data.title;
+  document.getElementById("resultCode").textContent = `(${data.code})`;
+  document.getElementById("txt-core").textContent = data.core;
+  document.getElementById("txt-love").textContent = data.love;
+  document.getElementById("txt-work").textContent = data.work;
+  document.getElementById("txt-strength").textContent = data.strength;
+  document.getElementById("txt-caution").textContent = data.caution;
+  document.getElementById("txt-affinity").textContent = data.affinity;
+  document.getElementById("txt-advice").textContent = data.advice;
+
+  // image toggle
+  const imgEl = document.getElementById("resultImage");
+  const showImage = document.getElementById("toggle-image").checked;
+  if (showImage && data.img) {
+    imgEl.src = data.img;
+    imgEl.style.display = "block";
+  } else {
+    imgEl.style.display = "none";
+  }
+
+  // show result area
+  document.getElementById("resultArea").style.display = "block";
+  document.getElementById("quizCard").scrollIntoView({behavior:"smooth"});
+  // prepare share link
+  const shareText = encodeURIComponent(`${name}さんの犬タイプは【${data.name}】(${data.code}) — ${data.title}`);
+  document.getElementById("link-share-twitter").href = `https://twitter.com/intent/tweet?text=${shareText}&url=${encodeURIComponent(location.href)}`;
+  // store
+  localStorage.setItem("myDogType", code);
+});
+
+/* reset */
+document.getElementById("btn-reset").addEventListener("click", ()=>{
+  document.querySelectorAll('input[type="radio"]').forEach(r=>r.checked=false);
+  document.getElementById("name").value="";
+  document.getElementById("resultArea").style.display="none";
+  localStorage.removeItem("myDogType");
+});
+
+/* copy text */
+document.getElementById("btn-copy-text").addEventListener("click", ()=>{
+  const lines = [];
+  lines.push(document.getElementById("resultTitle").textContent);
+  lines.push(document.getElementById("resultCode").textContent);
+  lines.push("\n性格の核心： " + document.getElementById("txt-core").textContent);
+  lines.push("恋愛： " + document.getElementById("txt-love").textContent);
+  lines.push("仕事： " + document.getElementById("txt-work").textContent);
+  lines.push("強み： " + document.getElementById("txt-strength").textContent);
+  lines.push("注意： " + document.getElementById("txt-caution").textContent);
+  lines.push("相性： " + document.getElementById("txt-affinity").textContent);
+  lines.push("今日のアドバイス： " + document.getElementById("txt-advice").textContent);
+  const text = lines.join("\n\n");
+  navigator.clipboard?.writeText(text).then(()=> alert("診断結果テキストをコピーしました！")).catch(()=>alert("コピーに失敗しました。手動で選択してください。"));
+});
+
+/* html2canvas download */
+document.getElementById("btn-download-png").addEventListener("click", ()=>{
+  const card = document.getElementById("card-for-download");
+  // temporarily set scale for better resolution
+  html2canvas(card, {scale:2, useCORS:true}).then(canvas=>{
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = "mbti_dog_card.png";
+    link.click();
+  }).catch(e=>{ console.error(e); alert("画像生成で問題が発生しました。コンソールを確認してください。"); });
+});
+
+/* restore saved (optional) */
+document.addEventListener("DOMContentLoaded", ()=>{
+  const saved = localStorage.getItem("myDogType");
+  if (saved && TYPES[saved]) {
+    // do nothing automatically — user will press 診断 to see updated name effect
+    // optionally preselect nothing; just show a hint
+    // You can uncomment to auto-show previous:
+    // document.querySelector(`input[name="q1"][value="${saved[0]}"]`).checked = true; ...
+  }
+});
+</script>
+</body>
+</html>
